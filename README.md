@@ -2,6 +2,11 @@
 
 Dailymotion in a fast, ad-free Android shell.
 
+[![Download APK](https://img.shields.io/badge/download-APK-0066DC)](https://github.com/kainatquaderee/dailymove/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-38E8FF)](https://github.com/kainatquaderee/dailymove/blob/main/LICENSE) [![Website](https://img.shields.io/badge/website-live-8B5CF6)](https://kainatquaderee.github.io/dailymove/)
+
+**[Website](https://kainatquaderee.github.io/dailymove/)** &nbsp;·&nbsp; **[Latest release](https://github.com/kainatquaderee/dailymove/releases/latest)** &nbsp;·&nbsp; **[Build from source](#build)**
+
+
 Dailymove runs the real **dailymotion.com** inside Mozilla's **GeckoView** engine and
 wraps it in a small native Compose layer:
 
