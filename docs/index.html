@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dailymove — Dailymotion, without the noise</title>
+<meta name="description" content="A fast, ad-free Android shell around the real dailymotion.com. GeckoView engine, host-level request blocking, one native header. Open source, MIT." />
+<meta name="theme-color" content="#07070C" />
+<meta property="og:title" content="Dailymove — Dailymotion, without the noise" />
+<meta property="og:description" content="A fast, ad-free Android shell around the real dailymotion.com. GeckoView engine, host-level request blocking, one native header. Open source, MIT." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://github.com/kainatquaderee/dailymove" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='26' fill='%230066DC'/%3E%3Cpath d='M44 34 L74 54 L44 74 Z' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --bg:#07070C;
+    --bg-2:#0B0B12;
+    --surface:rgba(255,255,255,.035);
+    --surface-2:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.09);
+    --line-strong:rgba(255,255,255,.16);
+    --ink:#F4F5F9;
+    --ink-2:#C3C7D2;
+    --muted:#8B91A1;
+    --blue:#2E7BFF;
+    --blue-deep:#0057D8;
+    --cyan:#38E8FF;
+    --violet:#8B5CF6;
+    --lime:#B6F36B;
+    --r-sm:12px;
+    --r-md:18px;
+    --r-lg:28px;
+    --r-xl:36px;
+    --maxw:1180px;
+    --ease:cubic-bezier(.22,.61,.36,1);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font);
+    font-size:16px;
+    line-height:1.6;
+    letter-spacing:-.011em;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  img,svg{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  ::selection{background:rgba(46,123,255,.32);color:#fff}
+
+  /* ---------- shared ---------- */
+  .wrap{width:100%;max-width:var(--maxw);margin-inline:auto;padding-inline:26px}
+  .eyebrow{
+    font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);display:inline-flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--blue),transparent)}
+  h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.038em;line-height:1.02}
+  h2{font-size:clamp(2rem,4.2vw,3.5rem)}
+  h3{font-size:1.06rem;letter-spacing:-.02em;line-height:1.3}
+  p{margin:0}
+  .lede{color:var(--ink-2);font-size:clamp(1rem,1.35vw,1.16rem);line-height:1.62;letter-spacing:-.014em}
+  .muted{color:var(--muted)}
+  section{position:relative}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    height:46px;padding:0 20px;border-radius:999px;
+    font-size:14px;font-weight:600;letter-spacing:-.01em;
+    border:1px solid transparent;cursor:pointer;
+    transition:transform .25s var(--ease),background .25s,box-shadow .3s,border-color .25s;
+    white-space:nowrap;
+  }
+  .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+  .btn-primary{
+    background:linear-gradient(180deg,#3D86FF,#0057D8);
+    color:#fff;
+    box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 10px 30px -12px rgba(46,123,255,.85);
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 16px 40px -14px rgba(46,123,255,1)}
+  .btn-ghost{
+    background:rgba(255,255,255,.045);border-color:var(--line-strong);color:var(--ink);
+    backdrop-filter:blur(8px);
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
+  .btn-sm{height:38px;padding:0 15px;font-size:13px}
+
+  /* ---------- nav ---------- */
+  header.nav{
+    position:fixed;inset:0 0 auto 0;z-index:60;
+    transition:background .35s,border-color .35s,backdrop-filter .35s;
+    border-bottom:1px solid transparent;
+  }
+  header.nav.scrolled{
+    background:rgba(7,7,12,.72);
+    border-bottom-color:var(--line);
+    backdrop-filter:blur(18px) saturate(140%);
+  }
+  .nav-in{display:flex;align-items:center;gap:30px;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.03em;font-size:16px}
+  .mark{
+    width:26px;height:26px;border-radius:8px;
+    background:linear-gradient(150deg,#2E7BFF,#0046B8);
+    display:grid;place-items:center;
+    box-shadow:0 0 0 1px rgba(255,255,255,.14) inset,0 6px 16px -8px rgba(46,123,255,.9);
+    flex:none;
+  }
+  .mark svg{width:11px;height:11px}
+  .nav-links{display:flex;gap:26px;margin-left:auto;align-items:center}
+  .nav-links a{font-size:13.5px;color:var(--ink-2);transition:color .2s}
+  .nav-links a:hover{color:#fff}
+  .nav-cta{display:flex;gap:10px;align-items:center}
+  @media (max-width:860px){.nav-links{display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:150px 0 90px;
+    position:relative;
+    overflow:hidden;
+  }
+  .mesh{
+    position:absolute;inset:-25% -10% auto -10%;height:130%;
+    pointer-events:none;z-index:0;
+    background:
+      radial-gradient(46% 40% at 74% 14%,rgba(46,123,255,.42),transparent 62%),
+      radial-gradient(38% 38% at 88% 44%,rgba(139,92,246,.34),transparent 64%),
+      radial-gradient(34% 34% at 60% 8%,rgba(56,232,255,.20),transparent 62%),
+      radial-gradient(44% 40% at 20% 34%,rgba(0,87,216,.22),transparent 66%);
+    filter:blur(18px) saturate(120%);
+    opacity:.95;
+  }
+  .grain{
+    position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.30;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    mix-blend-mode:overlay;
+  }
+  .hero-in{
+    position:relative;z-index:2;
+    display:grid;grid-template-columns:1.08fr .92fr;gap:60px;align-items:center;
+  }
+  .hero h1{
+    font-size:clamp(2.9rem,6.2vw,5.3rem);
+    margin:22px 0 24px;
+    letter-spacing:-.045em;
+    line-height:.98;
+  }
+  .hero h1 .grad{
+    background:linear-gradient(96deg,#fff 8%,#BFD3FF 52%,#7FA8FF 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero .lede{max-width:47ch}
+  .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+  .hero-meta{
+    display:flex;gap:22px;flex-wrap:wrap;margin-top:32px;padding-top:22px;
+    border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);
+  }
+  .hero-meta span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime)}
+
+  /* ---------- phone mock ---------- */
+  .stage{position:relative;display:grid;place-items:center;perspective:1400px}
+  .phone{
+    width:296px;height:614px;border-radius:46px;position:relative;
+    background:linear-gradient(180deg,#12121A,#08080E);
+    border:1px solid rgba(255,255,255,.13);
+    box-shadow:
+      0 0 0 7px rgba(255,255,255,.028),
+      0 0 0 8px rgba(255,255,255,.06),
+      0 60px 120px -40px rgba(0,0,0,.9),
+      0 40px 90px -50px rgba(46,123,255,.7);
+    overflow:hidden;
+    transform:rotateY(-9deg) rotateX(3deg) rotateZ(1.4deg);
+    transition:transform .8s var(--ease);
+  }
+  .stage:hover .phone{transform:rotateY(-3deg) rotateX(1deg) rotateZ(0deg)}
+  .phone::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(140deg,rgba(255,255,255,.10),transparent 34%,transparent 66%,rgba(255,255,255,.05));
+  }
+  .notch{
+    position:absolute;top:9px;left:50%;transform:translateX(-50%);
+    width:88px;height:20px;border-radius:999px;background:#05050A;z-index:5;
+    border:1px solid rgba(255,255,255,.06);
+  }
+  .scr{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:32px;background:#0A0A12}
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:2px 20px 6px;font-size:10.5px;color:#E8EAF2;font-weight:600;letter-spacing:-.02em;
+  }
+  .statusbar .sbr{display:flex;gap:4px;align-items:center;opacity:.85}
+  .sbr i{display:block;width:3px;border-radius:1px;background:#E8EAF2}
+  .sbr .b1{height:4px}.sbr .b2{height:6px}.sbr .b3{height:8px}.sbr .b4{height:10px;opacity:.4}
+  .appbar{
+    display:flex;align-items:center;gap:2px;padding:6px 8px;
+    border-bottom:1px solid rgba(255,255,255,.05);
+  }
+  .icbtn{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    color:#D6D9E4;
+  }
+  .icbtn.dim{color:#5C6070}
+  .icbtn svg{width:14px;height:14px}
+  .shield{
+    display:flex;align-items:center;gap:4px;margin-left:4px;
+    padding:3px 7px 3px 5px;border-radius:999px;
+    background:rgba(46,123,255,.14);border:1px solid rgba(46,123,255,.34);
+    color:#A9C6FF;font-size:10.5px;font-weight:700;letter-spacing:.01em;
+  }
+  .shield svg{width:10px;height:10px}
+  .appbar .spacer{margin-left:auto}
+  .prog{height:2px;background:rgba(255,255,255,.05)}
+  .prog i{display:block;height:100%;width:64%;background:linear-gradient(90deg,#2E7BFF,#38E8FF)}
+
+  .feed{padding:14px 12px;display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}
+  .hero-card{
+    position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;
+    background:
+      radial-gradient(120% 100% at 18% 12%,rgba(56,232,255,.5),transparent 58%),
+      radial-gradient(90% 90% at 92% 84%,rgba(139,92,246,.85),transparent 60%),
+      linear-gradient(150deg,#123,#1B1440 46%,#0A0A12);
+    border:1px solid rgba(255,255,255,.10);
+  }
+  .hero-card .play{
+    position:absolute;inset:0;display:grid;place-items:center;
+  }
+  .hero-card .play b{
+    width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(10,10,18,.55);border:1px solid rgba(255,255,255,.4);
+    backdrop-filter:blur(4px);
+  }
+  .hero-card .play svg{width:13px;height:13px;margin-left:1px}
+  .chip{
+    position:absolute;right:7px;bottom:7px;
+    font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:4px;
+    background:rgba(5,5,10,.78);color:#fff;letter-spacing:.02em;
+  }
+  .lines{display:flex;flex-direction:column;gap:6px;padding:0 2px}
+  .l{height:7px;border-radius:4px;background:rgba(255,255,255,.12)}
+  .l.w70{width:70%}.l.w45{width:45%}.l.w88{width:88%;background:rgba(255,255,255,.16)}
+  .byline{display:flex;align-items:center;gap:6px;margin-top:2px}
+  .av{width:16px;height:16px;border-radius:50%;background:linear-gradient(140deg,#2E7BFF,#8B5CF6)}
+  .byline .l{width:52px;height:5px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+  .tile{aspect-ratio:16/10;border-radius:9px;border:1px solid rgba(255,255,255,.07);position:relative;overflow:hidden}
+  .tile.a{background:radial-gradient(90% 110% at 20% 10%,rgba(46,123,255,.55),transparent 62%),linear-gradient(150deg,#101826,#0B0B14)}
+  .tile.b{background:radial-gradient(90% 110% at 80% 20%,rgba(182,243,107,.34),transparent 62%),linear-gradient(150deg,#131A18,#0B0B14)}
+  .tabbar{
+    display:flex;justify-content:space-around;align-items:center;
+    height:44px;border-top:1px solid rgba(255,255,255,.06);padding-bottom:6px;
+  }
+  .tabbar i{width:18px;height:3px;border-radius:2px;background:rgba(255,255,255,.16)}
+  .tabbar i.on{background:#2E7BFF;width:22px}
+
+  .float{
+    position:absolute;z-index:3;
+    display:flex;align-items:center;gap:8px;
+    padding:9px 13px;border-radius:14px;
+    background:rgba(12,12,20,.72);
+    border:1px solid var(--line-strong);
+    backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:0 18px 40px -22px rgba(0,0,0,.95);
+    font-size:12px;font-weight:600;letter-spacing:-.01em;
+    animation:float 7s ease-in-out infinite;
+  }
+  .float small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0}
+  .float.f1{left:-18px;top:96px;animation-delay:-1.4s}
+  .float.f2{right:-26px;bottom:128px;animation-delay:-3.6s}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+  /* ---------- logos ---------- */
+  .stack{border-block:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.022),transparent)}
+  .stack-in{display:flex;align-items:center;gap:38px;flex-wrap:wrap;padding-block:22px}
+  .stack-label{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#6C7182;font-weight:600;white-space:nowrap}
+  .stack-items{display:flex;gap:34px;flex-wrap:wrap;align-items:center}
+  .stack-items span{font-size:14px;font-weight:600;color:#9AA0B0;letter-spacing:-.02em;transition:color .25s}
+  .stack-items span:hover{color:#fff}
+
+  /* ---------- bento ---------- */
+  .feat{padding:110px 0 20px}
+  .sec-head{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:end;margin-bottom:52px}
+  .sec-head .lede{max-width:44ch}
+  .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .card{
+    position:relative;overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+    border:1px solid var(--line);border-radius:var(--r-lg);
+    padding:26px;
+    transition:border-color .35s,transform .35s var(--ease),background .35s;
+  }
+  .card:hover{border-color:var(--line-strong);transform:translateY(-3px)}
+  .card::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(46,123,255,.16),transparent 62%);
+    transition:opacity .4s;
+  }
+  .card:hover::before{opacity:1}
+  .card p{font-size:13.6px;color:var(--muted);line-height:1.6;margin-top:9px;max-width:38ch}
+  .card .icon{
+    width:34px;height:34px;border-radius:11px;display:grid;place-items:center;margin-bottom:16px;
+    background:rgba(255,255,255,.06);border:1px solid var(--line-strong);color:#CFE0FF;
+  }
+  .card .icon svg{width:16px;height:16px}
+  .c-lg{grid-column:span 7}
+  .c-md{grid-column:span 5}
+  .c-4{grid-column:span 4}
+  .c-6{grid-column:span 6}
+  .c-8{grid-column:span 8}
+
+  .counter-visual{
+    display:flex;align-items:flex-end;gap:14px;margin-top:26px;
+    padding-top:22px;border-top:1px solid var(--line);
+  }
+  .big-num{
+    font-size:clamp(2.6rem,5vw,3.6rem);font-weight:600;letter-spacing:-.05em;line-height:1;
+    background:linear-gradient(180deg,#fff,#8FAEFF);-webkit-background-clip:text;background-clip:text;color:transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .bars{display:flex;align-items:flex-end;gap:4px;height:44px;flex:1;justify-content:flex-end}
+  .bars i{width:6px;border-radius:2px;background:linear-gradient(180deg,#38E8FF,#0057D8);opacity:.9}
+  .bars i:nth-child(1){height:22%}.bars i:nth-child(2){height:46%}
+  .bars i:nth-child(3){height:34%}.bars i:nth-child(4){height:72%}
+  .bars i:nth-child(5){height:58%}.bars i:nth-child(6){height:88%}
+  .bars i:nth-child(7){height:64%}.bars i:nth-child(8){height:100%}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+  .chips code{
+    font-family:var(--mono);font-size:11px;color:#BFD3FF;
+    background:rgba(46,123,255,.10);border:1px solid rgba(46,123,255,.26);
+    padding:3px 7px;border-radius:6px;
+  }
+  .chips code.no{color:#7D8496;background:rgba(255,255,255,.03);border-color:var(--line);text-decoration:line-through}
+
+  /* ---------- how ---------- */
+  .how{padding:110px 0}
+  .how-grid{display:grid;grid-template-columns:.92fr 1.08fr;gap:56px;align-items:start}
+  .steps{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+  .step{
+    display:grid;grid-template-columns:38px 1fr;gap:16px;padding:20px 0;
+    border-top:1px solid var(--line);
+  }
+  .step:last-child{border-bottom:1px solid var(--line)}
+  .step .n{
+    width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+    font-family:var(--mono);font-size:11px;color:#9DB9FF;
+    background:rgba(46,123,255,.10);border:1px solid rgba(46,123,255,.28);
+  }
+  .step p{font-size:13.4px;color:var(--muted);margin-top:6px;max-width:44ch}
+  .codecard{
+    border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012));
+    box-shadow:0 40px 90px -60px rgba(46,123,255,.65);
+  }
+  .codehead{
+    display:flex;align-items:center;gap:8px;padding:12px 16px;
+    border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--muted);
+  }
+  .codehead .dots{display:flex;gap:5px;margin-right:6px}
+  .codehead .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14)}
+  .codehead .tag{
+    margin-left:auto;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    padding:3px 7px;border-radius:5px;border:1px solid var(--line-strong);color:#9AA0B0;
+  }
+  pre{
+    margin:0;padding:20px 18px;overflow-x:auto;
+    font-family:var(--mono);font-size:12.4px;line-height:1.85;color:#C9CFDD;
+    background:rgba(0,0,0,.22);
+  }
+  .k{color:#C4A2FF}.s{color:#9FE6B4}.c{color:#5F6474}.f{color:#7FC8FF}.n2{color:#FFC98B}
+  .blocklist{
+    display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px;border-top:1px solid var(--line);
+  }
+  .blocklist span{
+    font-size:11.5px;color:#9DA3B3;padding:4px 9px;border-radius:7px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);
+  }
+  .blocklist span b{color:#FF8E8E;font-weight:600;text-decoration:line-through}
+
+  /* ---------- statement ---------- */
+  .statement{padding:100px 0;border-block:1px solid var(--line);background:
+    radial-gradient(80% 120% at 12% 0%,rgba(46,123,255,.10),transparent 60%),
+    radial-gradient(70% 100% at 96% 100%,rgba(139,92,246,.10),transparent 62%);
+  }
+  .statement h2{font-size:clamp(1.9rem,4.6vw,3.9rem);max-width:20ch;line-height:1.05}
+  .statement h2 em{font-style:normal;color:#7E879C}
+  .stmt-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:50px;align-items:center}
+  .stmt-list{display:flex;flex-direction:column;gap:18px}
+  .stmt-list div{display:grid;grid-template-columns:18px 1fr;gap:12px;font-size:13.6px;color:var(--ink-2)}
+  .stmt-list svg{width:15px;height:15px;margin-top:3px;color:var(--lime)}
+  .stmt-list b{color:#fff;font-weight:600}
+
+  /* ---------- specs ---------- */
+  .specs{padding:104px 0}
+  .spec-table{border-top:1px solid var(--line);margin-top:44px}
+  .spec-row{
+    display:grid;grid-template-columns:250px 1fr;gap:24px;
+    padding:18px 4px;border-bottom:1px solid var(--line);
+    transition:background .25s;
+  }
+  .spec-row:hover{background:rgba(255,255,255,.022)}
+  .spec-row dt{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#7C8292;font-weight:600}
+  .spec-row dd{margin:0;font-size:14px;color:var(--ink-2);letter-spacing:-.014em}
+  .spec-row dd b{color:#fff;font-weight:600}
+  .spec-row dd code{font-family:var(--mono);font-size:12.6px;color:#BFD3FF}
+
+  /* ---------- download ---------- */
+  .dl{padding:20px 0 110px}
+  .dl-card{
+    position:relative;overflow:hidden;border-radius:var(--r-xl);
+    border:1px solid var(--line-strong);
+    background:
+      radial-gradient(90% 140% at 82% 0%,rgba(46,123,255,.40),transparent 58%),
+      radial-gradient(80% 120% at 6% 100%,rgba(139,92,246,.24),transparent 60%),
+      linear-gradient(180deg,#0D0D18,#08080E);
+    padding:clamp(34px,5vw,64px);
+  }
+  .dl-card::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(120deg,rgba(255,255,255,.07),transparent 40%);
+  }
+  .dl-in{position:relative;z-index:2;display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
+  .dl h2{font-size:clamp(1.9rem,3.6vw,3rem)}
+  .dl .lede{margin-top:14px;max-width:40ch}
+  .dl-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+  .cmd{
+    display:flex;align-items:center;gap:10px;
+    background:rgba(0,0,0,.42);border:1px solid var(--line-strong);
+    border-radius:14px;padding:12px 12px 12px 16px;font-family:var(--mono);font-size:12px;color:#C9CFDD;
+    overflow:hidden;
+  }
+  .cmd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .cmd button{
+    flex:none;height:28px;padding:0 11px;border-radius:8px;font-size:11px;font-weight:600;
+    background:rgba(255,255,255,.09);border:1px solid var(--line-strong);color:#fff;cursor:pointer;
+    font-family:var(--font);
+    transition:background .2s;
+  }
+  .cmd button:hover{background:rgba(255,255,255,.16)}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line);padding:56px 0 40px;background:#06060A}
+  .foot-grid{display:grid;grid-template-columns:1.4fr .6fr .6fr;gap:40px}
+  .foot-brand p{font-size:13px;color:var(--muted);max-width:38ch;margin-top:14px}
+  .foot-col h4{
+    margin:0 0 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6C7182;font-weight:600;
+  }
+  .foot-col a{display:block;font-size:13.4px;color:var(--ink-2);padding:4px 0;transition:color .2s}
+  .foot-col a:hover{color:#fff}
+  .foot-base{
+    display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    margin-top:44px;padding-top:22px;border-top:1px solid var(--line);
+    font-size:12px;color:#6C7182;
+  }
+  .foot-base .disc{max-width:62ch;line-height:1.55}
+
+  /* ---------- reveal ---------- */
+  .rv{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+  .rv.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .rv{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1000px){
+    .hero-in{grid-template-columns:1fr;gap:56px}
+    .hero{padding-top:130px}
+    .stage{order:2;margin-top:10px}
+    .phone{transform:none}
+    .sec-head,.how-grid,.stmt-grid,.dl-in,.foot-grid{grid-template-columns:1fr;gap:30px}
+    .c-lg,.c-md,.c-4,.c-6,.c-8{grid-column:span 12}
+    .spec-row{grid-template-columns:1fr;gap:4px}
+    .float.f1{left:0}.float.f2{right:0}
+  }
+  @media (max-width:640px){
+    .wrap{padding-inline:18px}
+    .hero{padding:118px 0 64px}
+    .feat,.how,.specs{padding:70px 0}
+    .statement{padding:64px 0}
+    .card{padding:20px;border-radius:22px}
+    .phone{width:264px;height:548px}
+    .foot-grid{gap:26px}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Dailymove home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="#fff"><path d="M8 4l13 8-13 8z"/></svg>
+      </span>
+      Dailymove
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#specs">Specs</a>
+      <a href="https://github.com/kainatquaderee/dailymove">GitHub</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-primary btn-sm" href="https://github.com/kainatquaderee/dailymove/releases/latest/download/dailymove-0.1.0.apk">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="mesh" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="wrap hero-in">
+      <div>
+        <span class="eyebrow rv">MIT · Open source · GeckoView 153</span>
+        <h1 class="rv">Dailymotion,<br /><span class="grad">without the noise.</span></h1>
+        <p class="lede rv">A fast, ad-free Android shell around the real dailymotion.com. One GeckoView engine, one native header, and every third-party ad request cancelled before it leaves your phone.</p>
+        <div class="hero-actions rv">
+          <a class="btn btn-primary" href="https://github.com/kainatquaderee/dailymove/releases/latest/download/dailymove-0.1.0.apk">
+            Download APK
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/kainatquaderee/dailymove">View source</a>
+        </div>
+        <div class="hero-meta rv">
+          <span><i class="dot"></i>v0.1.0</span>
+          <span>Android 8.0+</span>
+          <span>Universal APK · all ABIs</span>
+          <span>No account needed</span>
+        </div>
+      </div>
+
+      <div class="stage rv" aria-hidden="true">
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="scr">
+            <div class="statusbar"><span>9:41</span>
+              <span class="sbr"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></span>
+            </div>
+            <div class="appbar">
+              <span class="icbtn dim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>
+              <span class="icbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+              <span class="shield">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/></svg>
+                142
+              </span>
+              <span class="appbar spacer"></span>
+              <span class="icbtn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></span>
+            </div>
+            <div class="prog"><i></i></div>
+            <div class="feed">
+              <div class="hero-card">
+                <div class="play"><b><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 4l13 8-13 8z"/></svg></b></div>
+                <span class="chip">12:04</span>
+              </div>
+              <div class="lines">
+                <div class="l w88"></div>
+                <div class="l w45"></div>
+              </div>
+              <div class="byline"><span class="av"></span><span class="l"></span></div>
+              <div class="tiles"><div class="tile a"></div><div class="tile b"></div></div>
+              <div class="lines"><div class="l w70"></div></div>
+            </div>
+            <div class="tabbar"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+
+        <div class="float f1">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38E8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="M8.6 12l2.4 2.4 4.4-4.8"/></svg>
+          <span>142 requests blocked<small>before they left the device</small></span>
+        </div>
+        <div class="float f2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B6F36B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          <span>Player allowed<small>first-party only</small></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section class="stack">
+    <div class="wrap stack-in">
+      <span class="stack-label">Built on</span>
+      <div class="stack-items">
+        <span>GeckoView 153</span>
+        <span>Jetpack Compose</span>
+        <span>Kotlin</span>
+        <span>Material 3</span>
+        <span>WebExtension MV2</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="feat" id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow rv">What you get</span>
+          <h2 class="rv" style="margin-top:18px">A shell, not a<br />rewrite.</h2>
+        </div>
+        <p class="lede rv">Dailymotion's site and player do the work. Dailymove adds the parts a browser tab can't: a native header, real fullscreen, a blocker that runs before the first byte of an ad is requested.</p>
+      </div>
+
+      <div class="bento">
+        <article class="card c-lg rv">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="M8.6 12l2.4 2.4 4.4-4.8"/></svg></span>
+          <h3>Host-level blocking, not cosmetic filtering</h3>
+          <p>The bundled extension registers a <code style="font-family:var(--mono);font-size:12px;color:#BFD3FF">webRequest</code> blocking listener over every URL. Requests to ad, bidder and telemetry hosts are cancelled in the engine — the player never sees a creative, so it plays content instead of waiting on a bid.</p>
+          <div class="counter-visual">
+            <div class="big-num">0</div>
+            <div>
+              <div style="font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#7C8292;font-weight:600">third-party ad calls</div>
+              <div style="font-size:12.5px;color:#8B91A1">per page load, by design</div>
+            </div>
+            <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </article>
+
+        <article class="card c-md rv">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h6"/><path d="M14 12h6"/><circle cx="12" cy="12" r="9"/></svg></span>
+          <h3>First-party stays untouched</h3>
+          <p>Site, APIs, player, login and the video CDN are whitelisted by construction. A unit test fails the build if any of them ever lands in the block list.</p>
+          <div class="chips">
+            <code>*.dailymotion.com</code>
+            <code>geo.dailymotion.com</code>
+            <code>oauth2</code>
+            <code>*.dmcdn.net</code>
+          </div>
+        </article>
+
+        <article class="card c-4 rv">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg></span>
+          <h3>One engine, one session</h3>
+          <p>GeckoView created once per process with a main-process guard. Rotating the phone doesn't tear down a playing video.</p>
+        </article>
+
+        <article class="card c-4 rv">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 00-2 2v3"/><path d="M16 3h3a2 2 0 012 2v3"/><path d="M8 21H5a2 2 0 01-2-2v-3"/><path d="M16 21h3a2 2 0 002-2v-3"/></svg></span>
+          <h3>Fullscreen that means it</h3>
+          <p>Header and system bars slide away while a video plays. Back exits fullscreen before it touches history.</p>
+        </article>
+
+        <article class="card c-4 rv">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span>
+          <h3>Keep the screen awake</h3>
+          <p>Optional. Drops the flag the moment media stops — nothing silently draining your battery overnight.</p>
+        </article>
+
+        <article class="card c-8 rv">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V10"/><path d="M12 20V4"/><path d="M16 20v-7"/><path d="M4 20h16"/></svg></span>
+          <h3>Small on top, honest underneath</h3>
+          <p>Native bar with back, forward, a live blocked counter and a menu. Settings cover the ad-block switch, keep-screen-on and clearing site data. Cookies stay on the device — there is no account system, no analytics SDK, and no network call the site didn't make itself.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="how" id="how">
+    <div class="wrap">
+      <div class="how-grid">
+        <div>
+          <span class="eyebrow rv">Under the hood</span>
+          <h2 class="rv" style="margin-top:18px">Three things<br />happen at startup.</h2>
+          <div class="steps rv">
+            <div class="step">
+              <span class="n">01</span>
+              <div>
+                <h3>Extension lands first</h3>
+                <p>The MV2 extension is installed from app assets as <code style="font-family:var(--mono);font-size:12px;color:#BFD3FF">dailymove@local</code>. No page loads until it resolves.</p>
+              </div>
+            </div>
+            <div class="step">
+              <span class="n">02</span>
+              <div>
+                <h3>Every request is judged</h3>
+                <p>A host plus any parent domain is checked against the list. Match? The request is cancelled at the engine level.</p>
+              </div>
+            </div>
+            <div class="step">
+              <span class="n">03</span>
+              <div>
+                <h3>The page stays first-party</h3>
+                <p>Dailymotion's own API, player and CDN pass through. The player falls through to content instead of stalling on an empty ad slot.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="codecard rv">
+          <div class="codehead">
+            <span class="dots"><i></i><i></i><i></i></span>
+            background.js
+            <span class="tag">MV2</span>
+          </div>
+<pre><code><span class="c">// cancel before the first byte leaves the device</span>
+browser.webRequest.onBeforeRequest.<span class="f">addListener</span>(
+  <span class="k">function</span> (details) {
+    <span class="k">if</span> (<span class="f">blockedHost</span>(details.url)) {
+      blocked += <span class="n2">1</span>;
+      <span class="f">report</span>(blocked);          <span class="c">// → native port</span>
+      <span class="k">return</span> { cancel: <span class="k">true</span> };
+    }
+  },
+  { urls: [<span class="s">"&lt;all_urls&gt;"</span>] },
+  [<span class="s">"blocking"</span>]
+);</code></pre>
+          <div class="blocklist">
+            <span><b>Google IMA</b></span>
+            <span><b>DoubleClick</b></span>
+            <span><b>Prebid SSPs</b></span>
+            <span><b>Taboola</b></span>
+            <span><b>Criteo</b></span>
+            <span><b>Dailymotion beacons</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATEMENT -->
+  <section class="statement">
+    <div class="wrap stmt-grid">
+      <h2 class="rv">No account. No analytics. <em>No phone-home.</em></h2>
+      <div class="stmt-list rv">
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          <span><b>No telemetry SDK.</b> The only traffic is Dailymotion's own.</span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          <span><b>Local profile only.</b> Cookies and logins live in the app's Gecko profile.</span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          <span><b>Permissions denied by default.</b> Camera, microphone and location never get granted.</span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          <span><b>Clear-site-data</b> wipes the profile in one tap, no leftovers.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPECS -->
+  <section class="specs" id="specs">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow rv">Specifications</span>
+          <h2 class="rv" style="margin-top:18px">Exactly what's<br />inside.</h2>
+        </div>
+        <p class="lede rv">One universal build. GeckoView ships inside the APK, so there is no system WebView lottery and no per-architecture download to get wrong.</p>
+      </div>
+
+      <dl class="spec-table rv" style="margin:0">
+        <div class="spec-row"><dt>Engine</dt><dd><b>GeckoView</b> <code>153.0.20260810162159</code>, bundled</dd></div>
+        <div class="spec-row"><dt>Interface</dt><dd>Jetpack Compose · Material 3 · dark only</dd></div>
+        <div class="spec-row"><dt>Blocking</dt><dd>MV2 WebExtension, <code>webRequest</code> blocking over <code>&lt;all_urls&gt;</code></dd></div>
+        <div class="spec-row"><dt>Granted</dt><dd>Persistent storage, autoplay, internal notifications</dd></div>
+        <div class="spec-row"><dt>Denied</dt><dd>Camera, microphone, geolocation</dd></div>
+        <div class="spec-row"><dt>Architectures</dt><dd>arm64-v8a · armeabi-v7a · x86 · x86_64</dd></div>
+        <div class="spec-row"><dt>Minimum</dt><dd>Android 8.0 (API 26) · target SDK 36</dd></div>
+        <div class="spec-row"><dt>Version</dt><dd>0.1.0 (code 1) — signed debug build</dd></div>
+        <div class="spec-row"><dt>License</dt><dd><b>MIT</b> — fork it, ship it, no strings</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section class="dl" id="download">
+    <div class="wrap">
+      <div class="dl-card rv">
+        <div class="dl-in">
+          <div>
+            <span class="eyebrow">Get it</span>
+            <h2 style="margin-top:16px">Install once.<br />Block quietly.</h2>
+            <p class="lede">Download the APK, install it, accept the one-time notice. No setup wizard, no ad-block list to subscribe to.</p>
+            <div class="dl-actions">
+              <a class="btn btn-primary" href="https://github.com/kainatquaderee/dailymove/releases/latest/download/dailymove-0.1.0.apk">
+                Download APK
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/kainatquaderee/dailymove/releases">All releases</a>
+            </div>
+          </div>
+          <div>
+            <div class="cmd">
+              <span>adb install -r app-debug.apk</span>
+              <button type="button" id="copyCmd">Copy</button>
+            </div>
+            <p class="muted" style="font-size:12px;margin-top:12px;line-height:1.6">Or build it yourself — <span style="font-family:var(--mono);color:#BFD3FF">./gradlew :app:assembleDebug</span><br />Gradle 8.14+, JDK 17+, Android SDK 36.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top">
+          <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 4l13 8-13 8z"/></svg></span>
+          Dailymove
+        </a>
+        <p>An unofficial Android shell for dailymotion.com, built on GeckoView. Open source under the MIT license.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Project</h4>
+        <a href="https://github.com/kainatquaderee/dailymove">Source</a>
+        <a href="https://github.com/kainatquaderee/dailymove/releases">Releases</a>
+        <a href="https://github.com/kainatquaderee/dailymove/blob/main/LICENSE">License</a>
+        <a href="https://github.com/kainatquaderee/dailymove/issues">Issues</a>
+      </div>
+      <div class="foot-col">
+        <h4>Page</h4>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#specs">Specs</a>
+        <a href="#download">Download</a>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>© <span id="yr">2026</span> Dailymove · MIT</span>
+      <span class="disc">Not affiliated with, endorsed by or sponsored by Dailymotion. All videos and their rights belong to their respective owners.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var nav = document.getElementById('nav');
+    function onScroll() {
+      if (window.scrollY > 12) nav.classList.add('scrolled');
+      else nav.classList.remove('scrolled');
+    }
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    document.getElementById('yr').textContent = new Date().getFullYear();
+
+    var copy = document.getElementById('copyCmd');
+    if (copy) {
+      copy.addEventListener('click', function () {
+        var text = 'adb install -r app-debug.apk';
+        var done = function () {
+          copy.textContent = 'Copied';
+          setTimeout(function () { copy.textContent = 'Copy'; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, done);
+        } else {
+          done();
+        }
+      });
+    }
+
+    var items = document.querySelectorAll('.rv');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    items.forEach(function (el, i) {
+      el.style.transitionDelay = Math.min(i % 6, 5) * 55 + 'ms';
+      io.observe(el);
+    });
+  })();
+</script>
+</body>
+</html>
