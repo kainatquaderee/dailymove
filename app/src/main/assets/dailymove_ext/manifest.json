@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Dailymove Blocker",
+  "version": "1.0",
+  "description": "Cancels third-party ad, bidder and tracker requests on dailymotion.com before they leave the device.",
+  "permissions": [
+    "geckoViewAddons",
+    "nativeMessaging",
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dailymove@local"
+    }
+  }
+}

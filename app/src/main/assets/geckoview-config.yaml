@@ -1,0 +1,28 @@
+# GeckoView runtime prefs, read by GeckoRuntimeSettings.configFilePath().
+# Copy lives in app/src/main/assets/geckoview-config.yaml and is synced to
+# filesDir on every start (see DailymoveApp). Tuned for a video site:
+# a fat media cache so replays and mid-video seeks hit disk, not the network.
+prefs:
+  # --- HTTP disk + memory cache -------------------------------------------
+  browser.cache.disk.enable: true
+  # Fixed cap; Firefox's "smart size" would otherwise pick its own.
+  browser.cache.disk.smart_size.enabled: false
+  browser.cache.disk.capacity: 262144          # KB = 256 MB
+  browser.cache.memory.enable: true
+  browser.cache.memory.capacity: 65536         # KB = 64 MB
+  browser.cache.memory.max_entry_size: 20480   # KB = 20 MB
+
+  # --- Keep visited pages bfcache-able --------------------------------
+  browser.sessionhistory.max_total_viewers: 8
+
+  # --- Parallelism / preconnect heading into Dailymotion -----------------
+  network.http.max-persistent-connections-per-server: 10
+  network.http.speculative-parallel-limit: 10
+  network.predictor.enabled: true
+  network.predictor.enable-prefetch: true
+  network.dns.disablePrefetch: false
+  network.preload: true
+
+  # --- Media (video pages) ---------------------------------------
+  media.cache_size: 786432                     # KB = 768 MB
+  media.cache_readahead_limit: 120             # seconds
