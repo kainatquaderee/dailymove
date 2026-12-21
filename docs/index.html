@@ -163,6 +163,22 @@
   .hero-meta span{display:inline-flex;align-items:center;gap:7px}
   .dot{width:5px;height:5px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime)}
 
+  .byline{
+    display:inline-flex;align-items:center;gap:9px;margin-top:18px;
+    font-size:13px;color:var(--muted);letter-spacing:-.01em;
+  }
+  .byline .avi{
+    width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;
+    background:rgba(255,255,255,.07);border:1px solid var(--line-strong);color:#C9CFDD;
+  }
+  .byline .avi svg{width:12px;height:12px}
+  .byline a{
+    color:var(--ink);font-weight:600;
+    border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:1px;
+    transition:color .2s,border-color .2s;
+  }
+  .byline a:hover{color:#fff;border-color:var(--blue)}
+
   /* ---------- phone mock ---------- */
   .stage{position:relative;display:grid;place-items:center;perspective:1400px}
   .phone{
@@ -457,6 +473,8 @@
     font-size:12px;color:#6C7182;
   }
   .foot-base .disc{max-width:62ch;line-height:1.55}
+  .foot-by{color:var(--ink-2);border-bottom:1px solid rgba(255,255,255,.18);transition:color .2s,border-color .2s}
+  .foot-by:hover{color:#fff;border-color:var(--blue)}
 
   /* ---------- reveal ---------- */
   .rv{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
@@ -535,6 +553,13 @@
           <span>Universal APK · all ABIs</span>
           <span>No account needed</span>
         </div>
+        <p class="byline rv">
+          <span class="avi" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 015 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg>
+          </span>
+          by
+          <a href="https://github.com/kainatquaderee" target="_blank" rel="noopener">Kainat Quaderee</a>
+        </p>
       </div>
 
       <div class="stage rv" aria-hidden="true">
@@ -833,7 +858,7 @@ browser.webRequest.onBeforeRequest.<span class="f">addListener</span>(
       </div>
     </div>
     <div class="foot-base">
-      <span>© <span id="yr">2026</span> Dailymove · MIT</span>
+      <span>© <span id="yr">2026</span> Dailymove · MIT · by <a class="foot-by" href="https://github.com/kainatquaderee" target="_blank" rel="noopener">Kainat Quaderee</a></span>
       <span class="disc">Not affiliated with, endorsed by or sponsored by Dailymotion. All videos and their rights belong to their respective owners.</span>
     </div>
   </div>
